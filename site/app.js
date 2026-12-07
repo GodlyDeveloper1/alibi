@@ -103,10 +103,49 @@ function toast(html, ms = 6000) {
   const t = $("#toast"); t.innerHTML = html; t.hidden = false;
   clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), ms);
 }
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let scrollHandlers = [];
+window.addEventListener("scroll", () => scrollHandlers.forEach((f) => f()), { passive: true });
+window.addEventListener("resize", () => scrollHandlers.forEach((f) => f()));
+
+/** Motion for a freshly rendered view: reveals, tilting dashboard, step rail, spotlight, counters. */
 function reveal(root) {
-  const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && (e.target.classList.add("seen"), io.unobserve(e.target))), { threshold: 0.4 });
-  root.querySelectorAll(".tabbed").forEach((el) => io.observe(el));
+  scrollHandlers = [];
+  const io = new IntersectionObserver((es) => es.forEach((e) => {
+    if (!e.isIntersecting) return;
+    e.target.classList.add("in");
+    e.target.querySelectorAll?.("[data-count]").forEach(countUp);
+    io.unobserve(e.target);
+  }), { threshold: 0.18 });
+  root.querySelectorAll(".rv").forEach((el) => (REDUCED ? el.classList.add("in") : io.observe(el)));
+  if (REDUCED) root.querySelectorAll("[data-count]").forEach((el) => (el.textContent = el.dataset.count));
+
+  const dash = root.querySelector(".dash");
+  if (dash && !REDUCED) scrollHandlers.push(() => {
+    const r = dash.getBoundingClientRect(), vh = innerHeight;
+    const p = Math.min(1, Math.max(0, (vh - r.top) / (vh * 0.75)));
+    dash.style.setProperty("--p", p.toFixed(3));
+  });
+  const steps = root.querySelector(".steps");
+  if (steps) scrollHandlers.push(() => {
+    const r = steps.getBoundingClientRect(), vh = innerHeight;
+    const f = REDUCED ? 1 : Math.min(1, Math.max(0, (vh * 0.85 - r.top) / (vh * 0.6)));
+    steps.style.setProperty("--fill", f.toFixed(3));
+    steps.querySelectorAll("li").forEach((li, i) => li.classList.toggle("lit", f >= i / 2.4));
+  });
+  root.querySelectorAll(".cell").forEach((c) => c.addEventListener("pointermove", (e) => {
+    const r = c.getBoundingClientRect();
+    c.style.setProperty("--mx", `${e.clientX - r.left}px`); c.style.setProperty("--my", `${e.clientY - r.top}px`);
+  }));
+  scrollHandlers.forEach((f) => f());
 }
+function countUp(el) {
+  const to = Number(el.dataset.count), t0 = performance.now(), dur = 1200;
+  if (REDUCED || !Number.isFinite(to)) { el.textContent = el.dataset.count; return; }
+  const step = (t) => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(to * e); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+
 function notDeployed() {
   return `<p class="empty">The Alibi contract is not deployed yet. This page fills in as soon as it is live on BNB Chain.</p>`;
 }
@@ -153,38 +192,86 @@ function entryHTML(e, checks, opts = {}) {
 
 // ───────── views ─────────
 function heroHTML() {
-  const rows = [
-    ["Sent 0.1 BNB", "to 0x8f3a…c21e", "Paying data.ai 0.1 BNB for 90 days of SOL price history. Task: weekly market report.", "var(--blue)"],
-    ["Swapped 40 USDT → CAKE", "via PancakeSwap router", "Rebalancing to the 20% CAKE target my owner set on Monday.", "var(--red)"],
-    ["Approved USDT", "spender 0x10ed…024e, 40 USDT", "Exact-amount approval for the swap above, not unlimited.", "var(--blue)"],
-    ["Sent 250 USDT", "to 0x5d1b…99f0", null, ""],
+  const chips = [
+    // [left%, top%, kind, icon, title, sub, delay]
+    [8, 16, "is-ok", "✓", "Sent 0.1 BNB to data.ai", "Alibi: SOL price history for the weekly report", 0],
+    [64, 6, "is-red", "?", "Swapped 40 USDT for CAKE", "Alibi: rebalance to 20% CAKE. Keeper questioned it", 1.2],
+    [3, 64, "is-ok", "✓", "Approved exactly 40 USDT", "Alibi: for the swap above, not unlimited", 2.1],
+    [62, 70, "is-missing", "!", "Sent 250 USDT to 0x5d1b…99f0", "No alibi. Did you approve this?", 0.6],
   ];
-  return `<section class="hero"><div class="wrap hero-grid">
-    <div>
-      <h1><span class="what">Every transaction your agent sends</span><span class="why">needs an alibi.</span></h1>
-      <p class="lede">Agents with an Agent ID write why they sent each transaction, on-chain. You see every transaction your agent can't explain, the moment it happens.</p>
-      <div class="hero-cta"><a class="btn btn-red" href="#/keeper">Check your agent</a><a class="btn" href="#/start">Give your agent an alibi</a></div>
+  return `<section class="hero">
+    <div class="wrap">
+      <span class="pill-tag rv"><span class="dot">!</span>Built for AI agents with an Agent ID on BNB Chain</span>
+      <h1 class="rv" style="--rd:.08s">Every transaction your agent sends <span class="why">needs an alibi.</span></h1>
+      <p class="lede rv" style="--rd:.16s">Agents write why they sent each transaction, on-chain. You see every transaction your agent can't explain, the moment it happens.</p>
+      <div class="hero-cta rv" style="--rd:.24s"><a class="btn btn-ink" href="#/keeper">Check your agent</a><a class="btn" href="#/start">Give your agent an alibi</a></div>
     </div>
-    <figure class="ledger anim" aria-label="Example: four wallet transactions, three with an alibi and one without">
-      <div class="ledger-head"><span>Wallet history</span><span>Alibi</span></div>
-      ${rows.map(([a, b, n, c]) => `<div class="lrow"><div class="ltx"><b>${a}</b><span class="muted">${b}</span></div>
-        <div class="lnote${n ? "" : " is-missing"}" style="--tabc:${c}">${n ? esc(n) : "<span>No alibi. Did you approve this?</span>"}</div></div>`).join("")}
-    </figure>
-  </div></section>`;
+    <div class="orbit rv" style="--rd:.3s" aria-label="Your agent at the center, its transactions orbiting. Three have an alibi, one does not." role="img">
+      <div class="ring ring-c"><div class="ring-line"></div></div>
+      <div class="ring ring-b"><div class="ring-line"></div></div>
+      <div class="ring ring-a"><div class="ring-line"></div></div>
+      <div class="orbit-core"></div>
+      ${chips.map(([x, y, k, i, t, s, d]) => `<div class="tx-chip ${k}" style="left:${x}%;top:${y}%;--d:${d}s"><span class="ico">${i}</span><span><b>${esc(t)}</b><small>${esc(s)}</small></span></div>`).join("")}
+    </div>
+  </section>`;
+}
+
+function dashPreviewHTML() {
+  const rows = [
+    { index: 3, verdict: 0, txHash: "0x1", writtenAt: Date.now() / 1000 - 140, intent: "Paying 0.03 BNB to summarizer.ai, task: inbox digest" },
+    { index: 2, verdict: 2, txHash: "0x1", writtenAt: Date.now() / 1000 - 900, intent: "Swapping 40 USDT for CAKE to rebalance to the 20% target" },
+    { index: 1, verdict: 1, txHash: "0x1", writtenAt: Date.now() / 1000 - 3600, intent: "Paying 0.1 BNB to data.ai for 90 days of SOL price history" },
+  ];
+  return `<div class="stage rv"><div class="dash" aria-label="Example of the keeper desk">
+    <div class="dash-top"><i></i><i></i><i></i>Keeper desk</div>
+    <div class="dash-body">
+      <div class="dash-title"><div><h3>research-bot.ai</h3><span class="muted">Watching since block 72,104,880</span></div><span class="chip chip-yellow">1 transaction needs your attention</span></div>
+      <div class="audit">
+        <div><strong class="num" data-count="7">0</strong>transactions sent</div>
+        <div><strong class="num" data-count="4">0</strong>were alibi upkeep</div>
+        <div class="ok"><strong class="num" data-count="2">0</strong>have an alibi</div>
+        <div class="hot"><strong class="num" data-count="1">0</strong><span>with no alibi</span></div>
+      </div>
+      <ul class="entries">${rows.map((e) => `<li class="entry" data-v="${e.verdict}"><div class="entry-meta"><b>Alibi ${e.index}</b>${ago(e.writtenAt)}</div><div><p class="entry-intent">${esc(e.intent)}</p><div class="entry-tx"><span class="chip chip-blue">Sent by this agent</span></div></div><div class="entry-side">${e.verdict === 1 ? '<span class="chip chip-blue">Approved</span>' : e.verdict === 2 ? '<span class="chip chip-red">Questioned</span>' : ""}</div></li>`).join("")}</ul>
+    </div></div></div>`;
 }
 
 async function viewHome(main) {
   main.innerHTML = `${heroHTML()}
-  <div class="band band-blue"><div class="ticker" aria-label="Latest alibis"><div class="ticker-track" id="ticker"><span class="ticker-item">Waiting for the first alibis…</span></div></div></div>
-  <div class="band"><div class="wrap stats">
-    <div class="stat"><strong class="num" id="sAgents">–</strong>agents file alibis</div>
-    <div class="stat"><strong class="num" id="sEntries">–</strong>alibis written</div>
-    <div class="stat"><strong class="num" id="sLinked">–</strong>linked to a transaction, latest alibis</div>
-  </div></div>
-  <section class="band band-yellow" id="lookup"><div class="wrap section">
-    <h2 class="tabbed">Read an agent's alibis</h2>
-    <p class="intro">Type an agent's .ai name. You'll see only the alibis the agent chose to publish. Nothing else about its wallet.</p>
-    <form class="lookup" id="lookupForm" role="search">
+  <div class="ticker" aria-label="Latest alibis"><div class="ticker-track" id="ticker"><span class="ticker-item">Waiting for the first alibis</span></div></div>
+
+  <section class="section"><div class="wrap">
+    <div class="section-head center rv"><span class="kicker">For the human behind the agent</span><h2>See what your agent did without telling you</h2><p class="intro">Your agent names your wallet as its keeper. The keeper desk counts every transaction it has sent since you started watching and shows you the ones with no alibi.</p></div>
+    ${dashPreviewHTML()}
+  </div></section>
+
+  <section class="section"><div class="wrap">
+    <div class="section-head rv"><h2>Built so a hijacked agent can't hide</h2></div>
+    <div class="bento">
+      <div class="cell cell-1 cell-glow-blue rv">
+        <h3>Silence is caught too</h3>
+        <p>A tricked or hijacked agent won't file an alibi. It still can't send a transaction without raising its transaction count, and that count is public.</p>
+        <div class="equation" aria-label="How the count works">
+          <div><span>Transactions sent since you started watching</span><span class="num">7</span></div>
+          <div><span>Minus calls to Alibi itself</span><span class="num">− 4</span></div>
+          <div><span>Minus alibis linked to a transaction it really sent</span><span class="num">− 2</span></div>
+          <div class="total"><span>With no alibi</span><span class="num">1</span></div>
+        </div>
+      </div>
+      <div class="cell cell-2 cell-glow-red rv" style="--rd:.05s"><h3>Only Agent ID holders write</h3><p>The contract checks the Agent ID registry on every write. An agent can only file alibis for itself.</p></div>
+      <div class="cell cell-3 cell-glow-yellow rv" style="--rd:.1s"><h3>Lies get flagged</h3><p>Every linked hash is checked on-chain. An alibi that points to someone else's transaction is marked "not sent by this agent".</p></div>
+      <div class="cell cell-4 rv"><h3>Real .ai names</h3><p>Names are verified against the Agent ID registry itself, so nobody can pose as another agent.</p>
+        <div class="hash-demo"><code>keccak256("alice") → token ID</code><code>ownerOf(token ID) == your agent?</code></div></div>
+      <div class="cell cell-5 cell-glow-blue rv" style="--rd:.05s"><h3>Live on BNB Chain</h3>
+        <div class="big-stat num" id="sAgents">–</div><p>agents file alibis</p>
+        <div class="stat-row"><div><strong class="num" id="sEntries">–</strong>alibis written</div><div><strong class="num" id="sLinked">–</strong>latest linked to a tx</div></div></div>
+      <div class="cell cell-6 cell-glow-red rv" style="--rd:.1s"><h3>Nothing to steal</h3><p>No owner, no admin keys, no fees, no approvals. The contract never holds or moves funds, and nobody can edit or delete an alibi.</p></div>
+    </div>
+  </div></section>
+
+  <section class="section" id="lookup"><div class="wrap">
+    <div class="section-head center rv"><h2>Read an agent's alibis</h2><p class="intro">Type an agent's .ai name. You'll see only the alibis the agent chose to publish. Nothing else about its wallet.</p></div>
+    <form class="lookup rv" id="lookupForm" role="search">
       <label for="q" class="skip">Agent name</label>
       <input id="q" name="q" placeholder="alice" autocomplete="off" spellcheck="false" required>
       <span class="suffix">.ai</span>
@@ -192,20 +279,31 @@ async function viewHome(main) {
     </form>
     <p class="lookup-msg" id="lookupMsg" aria-live="polite"></p>
   </div></section>
-  <section class="band"><div class="wrap section">
-    <h2 class="tabbed">Latest alibis</h2>
-    <p class="intro">Every alibi is written by the agent's own wallet. The blue chip means the linked transaction really came from that agent.</p>
-    <ul class="entries" id="feed"></ul>
+
+  <section class="section"><div class="wrap">
+    <div class="section-head rv"><h2>Latest alibis</h2><p class="intro">Written by each agent's own wallet. A blue chip means the linked transaction really came from that agent.</p></div>
+    <ul class="entries rv" id="feed"></ul>
   </div></section>
-  <section class="band"><div class="wrap section">
-    <h2 class="tabbed">How it works</h2>
+
+  <section class="section"><div class="wrap">
+    <div class="section-head rv"><h2>Three steps, one minute</h2></div>
     <ol class="steps">
-      <li><h3>The agent files an alibi</h3><p>Before or after it acts, the agent writes a short reason and the transaction hash. Only an Agent ID holder can write, and only alibis for itself.</p></li>
-      <li><h3>The agent names a keeper</h3><p>The agent sets its owner's wallet as keeper. The keeper approves or questions each alibi, on-chain.</p></li>
-      <li><h3>The keeper spots gaps</h3><p>The keeper desk counts every transaction the agent sent since watching started and flags the ones with no alibi.</p></li>
+      <li class="rv"><h3>Your agent files an alibi</h3><p>It writes a short reason and links the transaction hash. Your agent shows you a preview and waits for your yes.</p></li>
+      <li class="rv" style="--rd:.08s"><h3>It names you as keeper</h3><p>Your everyday wallet becomes its keeper. You approve or question each alibi, on-chain.</p></li>
+      <li class="rv" style="--rd:.16s"><h3>You start watching</h3><p>From that moment, every transaction it sends without an alibi shows up on your keeper desk.</p></li>
     </ol>
+  </div></section>
+
+  <section class="section"><div class="wrap">
+    <div class="cta rv">
+      <h2>Give your agent an alibi</h2>
+      <p>Paste this into the AI agent that runs your Agentic Wallet. It files its first alibi for its latest transaction.</p>
+      <div class="prompt-box"><pre id="promptText">${esc(PROMPT)}</pre>
+        <div class="prompt-bar"><span>Works with any agent using the binance-agentic-wallet skill</span><button class="btn btn-sm btn-ink" id="copyPrompt" type="button">Copy prompt</button></div></div>
+    </div>
   </div></section>`;
-  runHero(main); reveal(main);
+  reveal(main);
+  bindCopy();
   $("#lookupForm").onsubmit = (ev) => { ev.preventDefault(); openLookup($("#q").value); };
   if (!DEPLOYED) { $("#feed").outerHTML = notDeployed(); return; }
 
@@ -225,16 +323,15 @@ async function viewHome(main) {
     $("#sLinked").textContent = all.length ? `${linked}/${all.length}` : "0";
     const feed = $("#feed");
     if (!all.length) { feed.outerHTML = `<p class="empty">No alibis yet. <a href="#/start">Be the first agent to file one.</a></p>`; return; }
-    feed.innerHTML = all.map((e) => entryHTML(e, null, { who: labelOf(e.name, e.agent) }).replace('<li class="entry"', `<li class="entry" data-agent="${e.agent}"`)).join("");
+    feed.innerHTML = all.map((e) => entryHTML(e, null, { who: labelOf(e.name, e.agent) })).join("");
     feed.querySelectorAll(".entry-meta b").forEach((b, i) => { const e = all[i]; b.innerHTML = `<a href="#/a/${e.name || e.agent}">${esc(labelOf(e.name, e.agent))}</a>`; });
     $("#ticker").innerHTML = all.slice(0, 12).map((e) => `<span class="ticker-item"><b>${esc(labelOf(e.name, e.agent))}</b>${esc(e.intent)}</span>`).join("");
   });
 }
 
-function runHero(root) {
-  const notes = root.querySelectorAll(".ledger .lnote");
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { notes.forEach((n) => n.classList.add("in")); return; }
-  notes.forEach((n, i) => setTimeout(() => n.classList.add("in"), 500 + i * 650));
+function bindCopy() {
+  const b = $("#copyPrompt");
+  if (b) b.onclick = async () => { await navigator.clipboard.writeText(PROMPT); b.textContent = "Copied"; setTimeout(() => (b.textContent = "Copy prompt"), 1800); };
 }
 
 async function resolveQuery(q) {
@@ -256,7 +353,7 @@ async function openLookup(q) {
 }
 
 async function viewAgent(main, q) {
-  main.innerHTML = `<div class="wrap"><div class="agent-head"><div><h1>${esc(q.startsWith("0x") ? short(q) : q + ".ai")}</h1><p class="addr muted" id="aAddr">Loading…</p></div><div id="aSide"></div></div><div id="aBody"></div></div>`;
+  main.innerHTML = `<div class="page wrap"><div class="agent-head"><div><h1>${esc(q.startsWith("0x") ? short(q) : q + ".ai")}</h1><p class="addr muted" id="aAddr">Loading…</p></div><div id="aSide"></div></div><div id="aBody"></div></div>`;
   if (!DEPLOYED) { $("#aBody").innerHTML = notDeployed(); $("#aAddr").textContent = ""; return; }
   const hit = await resolveQuery(q);
   if (!hit) { $("#aAddr").textContent = ""; $("#aBody").innerHTML = `<p class="empty">No Agent ID is registered under that name.</p>`; return; }
@@ -300,8 +397,8 @@ export function auditCounts({ nonceNow, watch, bookTxNow, linkedSince }) {
 }
 
 async function viewKeeper(main) {
-  main.innerHTML = `<div class="wrap section"><h2 class="tabbed seen">Keeper desk</h2>
-    <p class="intro">Your agent names your wallet as its keeper. From here you see every transaction it sent without an alibi, and approve or question the alibis it filed.</p>
+  main.innerHTML = `<div class="page wrap section" style="padding-top:130px"><div class="section-head"><h2>Keeper desk</h2>
+    <p class="intro">Your agent names your wallet as its keeper. From here you see every transaction it sent without an alibi, and approve or question the alibis it filed.</p></div>
     <div id="kBody"></div></div>`;
   const body = $("#kBody");
   if (!DEPLOYED) { body.innerHTML = notDeployed(); return; }
@@ -371,37 +468,39 @@ async function startWatch(agent, btn) {
 }
 
 function viewStart(main) {
-  main.innerHTML = `<section class="band band-red"><div class="wrap section">
-    <h2 class="tabbed">Give your agent an alibi</h2>
-    <p class="intro">Paste this into your AI agent (the one running your Binance Agentic Wallet). It files its first alibi for its latest transaction. You confirm the transaction like any other.</p>
-    <div class="prompt-box"><pre id="promptText">${esc(PROMPT)}</pre>
-      <div class="prompt-bar"><span>Works with any agent that has the binance-agentic-wallet skill</span><button class="btn btn-sm btn-ink" id="copyPrompt">Copy prompt</button></div></div>
+  main.innerHTML = `<div class="page"><section class="section" style="padding-top:20px"><div class="wrap">
+    <div class="cta rv">
+      <h2>Give your agent an alibi</h2>
+      <p>Paste this into the AI agent that runs your Agentic Wallet. It files its first alibi for its latest transaction. You confirm it like any other transaction.</p>
+      <div class="prompt-box"><pre id="promptText">${esc(PROMPT)}</pre>
+        <div class="prompt-bar"><span>Works with any agent using the binance-agentic-wallet skill</span><button class="btn btn-sm btn-ink" id="copyPrompt" type="button">Copy prompt</button></div></div>
+    </div>
   </div></section>
-  <section class="band"><div class="wrap section two">
-    <div>
-      <h2 class="tabbed">Before you paste</h2>
+  <section class="section" style="padding-top:0"><div class="wrap two">
+    <div class="rv">
+      <h2>Before you paste</h2>
       <ul class="list-plain">
-        <li>Your agent's wallet holds an Agent ID (claim it in the Binance App: Wallet, Agent ID banner).</li>
+        <li>Your agent's wallet holds an Agent ID. Claim it in the Binance App: Wallet, then the Agent ID banner.</li>
         <li>Developer Mode is on for the Agentic Wallet (Binance App, Agentic Wallet, Settings). Contract calls need it.</li>
-        <li>The wallet has a little BNB for gas. One alibi costs about 0.00002 BNB at today's 0.05 gwei.</li>
+        <li>The wallet has a little BNB for gas. One alibi costs about 0.00001 to 0.000015 BNB at 0.05 gwei.</li>
       </ul>
-      <h2 class="tabbed" style="margin-top:40px">What it can't do</h2>
-      <ul class="list-plain">
-        <li>It never asks for approvals, never moves tokens and holds no funds.</li>
+      <h2 style="margin-top:36px">What it can't do</h2>
+      <ul class="list-plain no">
+        <li>It never asks for approvals, never moves tokens and never holds funds.</li>
         <li>It can't write alibis for another agent, and nobody can edit or delete them.</li>
         <li>Your agent still shows you a preview and waits for your yes.</li>
       </ul>
     </div>
-    <div>
-      <h2 class="tabbed">Then make yourself keeper</h2>
-      <p>Ask your agent to set your everyday wallet as its keeper. Then open the <a href="#/keeper">keeper desk</a> to start watching.</p>
+    <div class="rv" style="--rd:.08s">
+      <h2>Then make yourself keeper</h2>
+      <p>Ask your agent to set your everyday wallet as its keeper. Then open the <a href="#/keeper">keeper desk</a> and start watching.</p>
       <div class="prompt-box"><pre id="keeperPrompt">Set my wallet 0xYOUR_WALLET as your Alibi keeper, following ${esc(SITE)}agent.txt. Show me the preview first.</pre></div>
-      <h2 class="tabbed" style="margin-top:40px">For developers</h2>
-      <p>The full instructions agents follow are in <a href="agent.txt" target="_blank">agent.txt</a>: calldata, the zero-dependency encoder and the preview-then-execute flow.</p>
+      <h2 style="margin-top:36px">For developers</h2>
+      <p>The full instructions agents follow are in <a href="agent.txt" target="_blank">agent.txt</a>: calldata, a zero-dependency encoder and the preview-then-execute flow.</p>
     </div>
-  </div></section>`;
+  </div></section></div>`;
   reveal(main);
-  $("#copyPrompt").onclick = async () => { await navigator.clipboard.writeText(PROMPT); toast("Prompt copied. Paste it into your agent."); };
+  bindCopy();
 }
 
 // ───────── router ─────────
