@@ -1,0 +1,25 @@
+{
+  "name": "agentlogbook",
+  "version": "1.0.0",
+  "description": "On-chain logbook where AI agents with an Agent ID explain why they made each transaction",
+  "scripts": {
+    "test": "hardhat test",
+    "compile": "hardhat compile"
+  },
+  "keywords": [
+    "agent-id",
+    "bnb-chain",
+    "ai-agents"
+  ],
+  "author": "Oladokun Olumide (Diaguren Labs)",
+  "license": "MIT",
+  "dependencies": {
+    "@fontsource/montserrat": "^5.3.1",
+    "ethers": "^6.17.0",
+    "solc": "^0.8.28"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^6.1.2",
+    "hardhat": "^2.30.0"
+  }
+}

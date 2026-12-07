@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deploy Agent Logbook</title>
+<link rel="stylesheet" href="styles.css"></head>
+<body><main class="wrap section">
+<h2>Deploy Agent Logbook to BNB Chain</h2>
+<p class="intro">Deploys the contract from your browser wallet. Constructor argument: the Agent ID registry <span class="num">0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F</span>. Your wallet shows the final gas cost and asks you to confirm.</p>
+<p><button class="btn btn-ink" id="go">Choose wallet and estimate</button> <button class="btn btn-red" id="send" disabled>Deploy</button></p>
+<pre class="code" id="log">Waiting.</pre>
+<dialog id="walletDialog" class="dialog"><form method="dialog" class="dialog-inner"><h2>Choose a wallet</h2><ul id="walletList" class="wallet-list"></ul><button class="btn btn-line" value="cancel">Cancel</button></form></dialog>
+</main>
+<script type="module">
+import { ethers } from "./vendor/ethers.min.js";
+const REG = "0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F";
+const log = (s) => (document.querySelector("#log").textContent += "\n" + s);
+const wallets = new Map();
+addEventListener("eip6963:announceProvider", (e) => wallets.set(e.detail.info.uuid, e.detail));
+dispatchEvent(new Event("eip6963:requestProvider"));
+let signer, factory;
+const pick = () => new Promise((res) => {
+  const d = document.querySelector("#walletDialog"), ul = document.querySelector("#walletList"); ul.innerHTML = "";
+  const list = [...wallets.values()]; if (!list.length && window.ethereum) list.push({ info: { name: "Browser wallet" }, provider: window.ethereum });
+  for (const w of list) { const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = w.info.name; b.onclick = () => { d.close(); res(w.provider); }; const li = document.createElement("li"); li.append(b); ul.append(li); }
+  d.showModal();
+});
+document.querySelector("#go").onclick = async () => {
+  try {
+    const p = await pick(); await p.request({ method: "eth_requestAccounts" });
+    try { await p.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x38" }] }); } catch (e) { log("Switch to BNB Smart Chain in your wallet, then try again."); return; }
+    const bp = new ethers.BrowserProvider(p); signer = await bp.getSigner();
+    const net = await bp.getNetwork(); if (net.chainId !== 56n) { log("Wrong network: " + net.chainId); return; }
+    const art = await (await fetch("AgentLogbook.json")).json();
+    factory = new ethers.ContractFactory(art.abi, art.bytecode, signer);
+    const req = await factory.getDeployTransaction(REG);
+    const gas = await bp.estimateGas({ ...req, from: await signer.getAddress() });
+    const fee = await bp.getFeeData(); const gp = fee.gasPrice;
+    const bal = await bp.getBalance(await signer.getAddress());
+    log(`Deployer: ${await signer.getAddress()}\nBalance: ${ethers.formatEther(bal)} BNB\nGas: ${gas}\nGas price: ${ethers.formatUnits(gp, "gwei")} gwei\nEstimated cost: ${ethers.formatEther(gas * gp)} BNB`);
+    document.querySelector("#send").disabled = false;
+  } catch (e) { log("Error: " + (e.shortMessage || e.message)); }
+};
+document.querySelector("#send").onclick = async () => {
+  try {
+    document.querySelector("#send").disabled = true;
+    const c = await factory.deploy(REG); log("Sent: " + c.deploymentTransaction().hash);
+    await c.waitForDeployment(); const r = await c.deploymentTransaction().wait();
+    log(`DEPLOYED at ${await c.getAddress()}\nBlock: ${r.blockNumber}\nGas used: ${r.gasUsed}\nCost: ${ethers.formatEther(r.gasUsed * r.gasPrice)} BNB`);
+  } catch (e) { log("Error: " + (e.shortMessage || e.message)); document.querySelector("#send").disabled = false; }
+};
+</script></body></html>
