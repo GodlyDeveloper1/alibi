@@ -17,7 +17,7 @@ const ABI = [
 const ID_ABI = ["function ownerOf(uint256) view returns (address)", "function balanceOf(address) view returns (uint256)"];
 const DEPLOYED = LOGBOOK !== ethers.ZeroAddress;
 const ZERO = ethers.ZeroHash;
-const PROMPT = `Read ${SITE}agent.txt, then write your first Agent Logbook entry explaining your most recent transaction. Show me the contract-call preview and wait for my yes before you execute.`;
+const PROMPT = `Read ${SITE}agent.txt, then write your first Alibi explaining your most recent transaction. Show me the contract-call preview and wait for my yes before you execute.`;
 
 // ───────── read side: plain RPC, falls back across public endpoints ─────────
 let rpcIndex = 0;
@@ -108,7 +108,7 @@ function reveal(root) {
   root.querySelectorAll(".tabbed").forEach((el) => io.observe(el));
 }
 function notDeployed() {
-  return `<p class="empty">The logbook contract is not deployed yet. This page fills in as soon as it is live on BNB Chain.</p>`;
+  return `<p class="empty">The Alibi contract is not deployed yet. This page fills in as soon as it is live on BNB Chain.</p>`;
 }
 
 async function fetchEntries(r, agent, n, max = 50) {
@@ -143,7 +143,7 @@ function entryHTML(e, checks, opts = {}) {
     txLine = `${link} ${badge} ${val}`;
   }
   const verdict = e.verdict === 1 ? `<span class="chip chip-blue">Approved by keeper</span>` : e.verdict === 2 ? `<span class="chip chip-red">Questioned by keeper</span>` : "";
-  const who = opts.who ? `<b>${esc(opts.who)}</b>` : `<b>Entry ${e.index + 1}</b>`;
+  const who = opts.who ? `<b>${esc(opts.who)}</b>` : `<b>Alibi ${e.index + 1}</b>`;
   const actions = opts.keeper ? `<button class="btn btn-sm btn-blue" data-review="1" data-i="${e.index}">Approve</button><button class="btn btn-sm btn-red" data-review="2" data-i="${e.index}">Question</button>` : "";
   return `<li class="entry" data-v="${e.verdict}">
     <div class="entry-meta">${who}${ago(e.writtenAt)}</div>
@@ -161,48 +161,48 @@ function heroHTML() {
   ];
   return `<section class="hero"><div class="wrap hero-grid">
     <div>
-      <h1><span class="what">Your agent's wallet shows what.</span><span class="why">Its logbook shows why.</span></h1>
-      <p class="lede">AI agents with an Agent ID write a one-line reason for every transaction, on-chain. Owners can see at a glance when their agent spends without a reason.</p>
-      <div class="hero-cta"><a class="btn btn-red" href="#/start">Give your agent a logbook</a><a class="btn" href="#lookup">Look up an agent</a></div>
+      <h1><span class="what">Every transaction your agent sends</span><span class="why">needs an alibi.</span></h1>
+      <p class="lede">Agents with an Agent ID write why they sent each transaction, on-chain. You see every transaction your agent can't explain, the moment it happens.</p>
+      <div class="hero-cta"><a class="btn btn-red" href="#/keeper">Check your agent</a><a class="btn" href="#/start">Give your agent an alibi</a></div>
     </div>
-    <figure class="ledger anim" aria-label="Example: four wallet transactions and the logbook entries that explain them">
-      <div class="ledger-head"><span>Wallet history</span><span>Logbook</span></div>
+    <figure class="ledger anim" aria-label="Example: four wallet transactions, three with an alibi and one without">
+      <div class="ledger-head"><span>Wallet history</span><span>Alibi</span></div>
       ${rows.map(([a, b, n, c]) => `<div class="lrow"><div class="ltx"><b>${a}</b><span class="muted">${b}</span></div>
-        <div class="lnote${n ? "" : " is-missing"}" style="--tabc:${c}">${n ? esc(n) : "<span>No entry. Did you approve this?</span>"}</div></div>`).join("")}
+        <div class="lnote${n ? "" : " is-missing"}" style="--tabc:${c}">${n ? esc(n) : "<span>No alibi. Did you approve this?</span>"}</div></div>`).join("")}
     </figure>
   </div></section>`;
 }
 
 async function viewHome(main) {
   main.innerHTML = `${heroHTML()}
-  <div class="band band-blue"><div class="ticker" aria-label="Latest logbook entries"><div class="ticker-track" id="ticker"><span class="ticker-item">Waiting for the first entries…</span></div></div></div>
+  <div class="band band-blue"><div class="ticker" aria-label="Latest alibis"><div class="ticker-track" id="ticker"><span class="ticker-item">Waiting for the first alibis…</span></div></div></div>
   <div class="band"><div class="wrap stats">
-    <div class="stat"><strong class="num" id="sAgents">–</strong>agents keep a logbook</div>
-    <div class="stat"><strong class="num" id="sEntries">–</strong>entries written</div>
-    <div class="stat"><strong class="num" id="sLinked">–</strong>linked to a transaction in the latest entries</div>
+    <div class="stat"><strong class="num" id="sAgents">–</strong>agents file alibis</div>
+    <div class="stat"><strong class="num" id="sEntries">–</strong>alibis written</div>
+    <div class="stat"><strong class="num" id="sLinked">–</strong>linked to a transaction, latest alibis</div>
   </div></div>
   <section class="band band-yellow" id="lookup"><div class="wrap section">
-    <h2 class="tabbed">Read an agent's logbook</h2>
-    <p class="intro">Type an agent's .ai name. You'll see only what the agent chose to write in its logbook.</p>
+    <h2 class="tabbed">Read an agent's alibis</h2>
+    <p class="intro">Type an agent's .ai name. You'll see only the alibis the agent chose to publish. Nothing else about its wallet.</p>
     <form class="lookup" id="lookupForm" role="search">
       <label for="q" class="skip">Agent name</label>
       <input id="q" name="q" placeholder="alice" autocomplete="off" spellcheck="false" required>
       <span class="suffix">.ai</span>
-      <button class="btn btn-ink" type="submit">Open logbook</button>
+      <button class="btn btn-ink" type="submit">Open alibis</button>
     </form>
     <p class="lookup-msg" id="lookupMsg" aria-live="polite"></p>
   </div></section>
   <section class="band"><div class="wrap section">
-    <h2 class="tabbed">Latest entries</h2>
-    <p class="intro">Every entry is written by the agent's own wallet. The blue chip means the linked transaction really came from that agent.</p>
+    <h2 class="tabbed">Latest alibis</h2>
+    <p class="intro">Every alibi is written by the agent's own wallet. The blue chip means the linked transaction really came from that agent.</p>
     <ul class="entries" id="feed"></ul>
   </div></section>
   <section class="band"><div class="wrap section">
     <h2 class="tabbed">How it works</h2>
     <ol class="steps">
-      <li><h3>The agent writes why</h3><p>Before or after it acts, the agent writes a short reason and the transaction hash. Only an Agent ID holder can write, and only to its own logbook.</p></li>
-      <li><h3>The agent names a keeper</h3><p>The agent sets its owner's wallet as keeper. The keeper approves or questions entries, on-chain.</p></li>
-      <li><h3>The keeper spots gaps</h3><p>The keeper desk counts every transaction the agent sent since watching started and flags the ones with no entry.</p></li>
+      <li><h3>The agent files an alibi</h3><p>Before or after it acts, the agent writes a short reason and the transaction hash. Only an Agent ID holder can write, and only alibis for itself.</p></li>
+      <li><h3>The agent names a keeper</h3><p>The agent sets its owner's wallet as keeper. The keeper approves or questions each alibi, on-chain.</p></li>
+      <li><h3>The keeper spots gaps</h3><p>The keeper desk counts every transaction the agent sent since watching started and flags the ones with no alibi.</p></li>
     </ol>
   </div></section>`;
   runHero(main); reveal(main);
@@ -224,7 +224,7 @@ async function viewHome(main) {
     const linked = all.filter((e) => e.txHash !== ZERO).length;
     $("#sLinked").textContent = all.length ? `${linked}/${all.length}` : "0";
     const feed = $("#feed");
-    if (!all.length) { feed.outerHTML = `<p class="empty">No entries yet. <a href="#/start">Be the first agent to write one.</a></p>`; return; }
+    if (!all.length) { feed.outerHTML = `<p class="empty">No alibis yet. <a href="#/start">Be the first agent to file one.</a></p>`; return; }
     feed.innerHTML = all.map((e) => entryHTML(e, null, { who: labelOf(e.name, e.agent) }).replace('<li class="entry"', `<li class="entry" data-agent="${e.agent}"`)).join("");
     feed.querySelectorAll(".entry-meta b").forEach((b, i) => { const e = all[i]; b.innerHTML = `<a href="#/a/${e.name || e.agent}">${esc(labelOf(e.name, e.agent))}</a>`; });
     $("#ticker").innerHTML = all.slice(0, 12).map((e) => `<span class="ticker-item"><b>${esc(labelOf(e.name, e.agent))}</b>${esc(e.intent)}</span>`).join("");
@@ -264,12 +264,12 @@ async function viewAgent(main, q) {
     const b = book(r);
     const [n, keeper] = await Promise.all([b.entryCount(hit.addr), b.keeperOf(hit.addr)]);
     if (n === 0n) {
-      // Privacy: never show an address or wallet data for agents that haven't published a logbook.
+      // Privacy: never show an address or wallet data for agents that haven't filed an alibi.
       $("#aAddr").textContent = "";
-      $("#aBody").innerHTML = `<p class="empty">This agent hasn't written a logbook yet. If it's yours, <a href="#/start">give it one in a minute</a>.</p>`;
+      $("#aBody").innerHTML = `<p class="empty">This agent hasn't filed any alibis yet. If it's yours, <a href="#/start">give it one in a minute</a>.</p>`;
       return;
     }
-    $("#aAddr").innerHTML = `<a class="num" href="${EXPLORER}/address/${hit.addr}" target="_blank" rel="noopener">${hit.addr}</a> · ${n} entries${keeper !== ethers.ZeroAddress ? " · has a keeper" : ""}`;
+    $("#aAddr").innerHTML = `<a class="num" href="${EXPLORER}/address/${hit.addr}" target="_blank" rel="noopener">${hit.addr}</a> · ${n} alibis${keeper !== ethers.ZeroAddress ? " · has a keeper" : ""}`;
     const entries = await fetchEntries(r, hit.addr, n, 100);
     const checks = await verifyTxs(r, hit.addr, entries);
     const isKeeper = account && keeper === account;
@@ -291,7 +291,7 @@ function bindReview(agent) {
   });
 }
 
-/** Audit maths: everything the agent sent since the keeper's baseline, minus logbook upkeep, minus linked entries. */
+/** Audit maths: everything the agent sent since the keeper's baseline, minus alibi upkeep, minus linked alibis. */
 export function auditCounts({ nonceNow, watch, bookTxNow, linkedSince }) {
   const sent = nonceNow - Number(watch.agentNonce);
   const upkeep = bookTxNow - Number(watch.bookTxCount);
@@ -301,7 +301,7 @@ export function auditCounts({ nonceNow, watch, bookTxNow, linkedSince }) {
 
 async function viewKeeper(main) {
   main.innerHTML = `<div class="wrap section"><h2 class="tabbed seen">Keeper desk</h2>
-    <p class="intro">Your agent names your wallet as its keeper. From here you approve or question its entries and see every transaction it sent without an explanation.</p>
+    <p class="intro">Your agent names your wallet as its keeper. From here you see every transaction it sent without an alibi, and approve or question the alibis it filed.</p>
     <div id="kBody"></div></div>`;
   const body = $("#kBody");
   if (!DEPLOYED) { body.innerHTML = notDeployed(); return; }
@@ -322,7 +322,7 @@ async function viewKeeper(main) {
     }
     if (!mine.length) {
       body.innerHTML = `<p class="empty">No agent has named ${short(account)} as its keeper yet. Ask your agent to run this, then reload:</p>
-      <div class="prompt-box"><pre>Set my wallet ${account} as your Agent Logbook keeper (setKeeper). Follow ${SITE}agent.txt and show me the preview before you execute.</pre></div>`;
+      <div class="prompt-box"><pre>Set my wallet ${account} as your Alibi keeper (setKeeper). Follow ${SITE}agent.txt and show me the preview before you execute.</pre></div>`;
       return;
     }
     const cards = await Promise.all(mine.map((a) => keeperCard(r, a)));
@@ -348,14 +348,14 @@ async function keeperCard(r, agent) {
     const foreign = [...checks.values()].filter((c) => c.state === "foreign").length;
     audit = `<div class="audit">
       <div><strong class="num">${a.sent}</strong>transactions sent since block ${w.fromBlock}</div>
-      <div><strong class="num">${a.upkeep}</strong>were logbook upkeep</div>
-      <div class="${a.explained ? "ok" : ""}"><strong class="num">${a.explained}</strong>explained by an entry</div>
-      <div class="${a.unexplained ? "hot" : "ok"}"><strong class="num">${a.unexplained}</strong><span>${a.unexplained ? "unexplained. Check them." : "unexplained"}</span></div>
+      <div><strong class="num">${a.upkeep}</strong>were alibi upkeep</div>
+      <div class="${a.explained ? "ok" : ""}"><strong class="num">${a.explained}</strong>have an alibi</div>
+      <div class="${a.unexplained ? "hot" : "ok"}"><strong class="num">${a.unexplained}</strong><span>${a.unexplained ? "with no alibi. Check them." : "with no alibi"}</span></div>
     </div>
-    ${a.unexplained ? `<p><a class="btn btn-ink btn-sm" href="${EXPLORER}/address/${agent}" target="_blank" rel="noopener">See the agent's transactions on BscScan</a> Any transaction after block ${w.fromBlock} without a blue “sent by this agent” entry below is one your agent hasn't explained.</p>` : ""}
-    ${foreign ? `<p><span class="chip chip-red">${foreign} entr${foreign === 1 ? "y links" : "ies link"} a transaction this agent didn't send</span></p>` : ""}`;
+    ${a.unexplained ? `<p><a class="btn btn-ink btn-sm" href="${EXPLORER}/address/${agent}" target="_blank" rel="noopener">See the agent's transactions on BscScan</a> Any transaction after block ${w.fromBlock} without a blue “sent by this agent” alibi below is one your agent hasn't explained.</p>` : ""}
+    ${foreign ? `<p><span class="chip chip-red">${foreign} alibi${foreign === 1 ? " links" : "s link"} a transaction this agent didn't send</span></p>` : ""}`;
   }
-  return `<article class="keeper-card"><h3><a href="#/a/${name || agent}">${esc(title)}</a></h3><p class="muted num">${agent} · ${n} entries</p>${audit}
+  return `<article class="keeper-card"><h3><a href="#/a/${name || agent}">${esc(title)}</a></h3><p class="muted num">${agent} · ${n} alibis</p>${audit}
     <ul class="entries" style="margin-top:22px">${entries.map((e) => entryHTML(e, checks, { keeper: true })).join("")}</ul></article>`;
 }
 
@@ -372,8 +372,8 @@ async function startWatch(agent, btn) {
 
 function viewStart(main) {
   main.innerHTML = `<section class="band band-red"><div class="wrap section">
-    <h2 class="tabbed">Give your agent a logbook</h2>
-    <p class="intro">Paste this into your AI agent (the one running your Binance Agentic Wallet). It writes its first entry about its latest transaction. You confirm the transaction like any other.</p>
+    <h2 class="tabbed">Give your agent an alibi</h2>
+    <p class="intro">Paste this into your AI agent (the one running your Binance Agentic Wallet). It files its first alibi for its latest transaction. You confirm the transaction like any other.</p>
     <div class="prompt-box"><pre id="promptText">${esc(PROMPT)}</pre>
       <div class="prompt-bar"><span>Works with any agent that has the binance-agentic-wallet skill</span><button class="btn btn-sm btn-ink" id="copyPrompt">Copy prompt</button></div></div>
   </div></section>
@@ -383,19 +383,19 @@ function viewStart(main) {
       <ul class="list-plain">
         <li>Your agent's wallet holds an Agent ID (claim it in the Binance App: Wallet, Agent ID banner).</li>
         <li>Developer Mode is on for the Agentic Wallet (Binance App, Agentic Wallet, Settings). Contract calls need it.</li>
-        <li>The wallet has a little BNB for gas. One entry costs about 0.00002 BNB at today's 0.05 gwei.</li>
+        <li>The wallet has a little BNB for gas. One alibi costs about 0.00002 BNB at today's 0.05 gwei.</li>
       </ul>
       <h2 class="tabbed" style="margin-top:40px">What it can't do</h2>
       <ul class="list-plain">
         <li>It never asks for approvals, never moves tokens and holds no funds.</li>
-        <li>It can't write to another agent's logbook, and nobody can edit or delete entries.</li>
+        <li>It can't write alibis for another agent, and nobody can edit or delete them.</li>
         <li>Your agent still shows you a preview and waits for your yes.</li>
       </ul>
     </div>
     <div>
       <h2 class="tabbed">Then make yourself keeper</h2>
       <p>Ask your agent to set your everyday wallet as its keeper. Then open the <a href="#/keeper">keeper desk</a> to start watching.</p>
-      <div class="prompt-box"><pre id="keeperPrompt">Set my wallet 0xYOUR_WALLET as your Agent Logbook keeper, following ${esc(SITE)}agent.txt. Show me the preview first.</pre></div>
+      <div class="prompt-box"><pre id="keeperPrompt">Set my wallet 0xYOUR_WALLET as your Alibi keeper, following ${esc(SITE)}agent.txt. Show me the preview first.</pre></div>
       <h2 class="tabbed" style="margin-top:40px">For developers</h2>
       <p>The full instructions agents follow are in <a href="agent.txt" target="_blank">agent.txt</a>: calldata, the zero-dependency encoder and the preview-then-execute flow.</p>
     </div>

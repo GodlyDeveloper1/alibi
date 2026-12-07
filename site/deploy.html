@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Deploy Agent Logbook</title>
+<title>Deploy Alibi</title>
 <link rel="stylesheet" href="styles.css"></head>
 <body><main class="wrap section">
-<h2>Deploy Agent Logbook to BNB Chain</h2>
+<h2>Deploy Alibi to BNB Chain</h2>
 <p class="intro">Deploys the contract from your browser wallet. Constructor argument: the Agent ID registry <span class="num">0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F</span>. Your wallet shows the final gas cost and asks you to confirm.</p>
 <p><button class="btn btn-ink" id="go">Choose wallet and estimate</button> <button class="btn btn-red" id="send" disabled>Deploy</button></p>
 <pre class="code" id="log">Waiting.</pre>
@@ -29,7 +29,7 @@ document.querySelector("#go").onclick = async () => {
     try { await p.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x38" }] }); } catch (e) { log("Switch to BNB Smart Chain in your wallet, then try again."); return; }
     const bp = new ethers.BrowserProvider(p); signer = await bp.getSigner();
     const net = await bp.getNetwork(); if (net.chainId !== 56n) { log("Wrong network: " + net.chainId); return; }
-    const art = await (await fetch("AgentLogbook.json")).json();
+    const art = await (await fetch("Alibi.json")).json();
     factory = new ethers.ContractFactory(art.abi, art.bytecode, signer);
     const req = await factory.getDeployTransaction(REG);
     const gas = await bp.estimateGas({ ...req, from: await signer.getAddress() });

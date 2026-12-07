@@ -3,7 +3,7 @@ const { ethers } = require("hardhat");
 async function main() {
   const [deployer, alice, bob, keeper, stranger] = await ethers.getSigners();
   const reg = await (await ethers.getContractFactory("MockAgentID")).deploy();
-  const book = await (await ethers.getContractFactory("AgentLogbook")).deploy(await reg.getAddress());
+  const book = await (await ethers.getContractFactory("Alibi")).deploy(await reg.getAddress());
   await reg.claim(alice.address, "alice"); await reg.claim(bob.address, "bob");
   // alice: some history before the logbook exists
   await alice.sendTransaction({ to: stranger.address, value: ethers.parseEther("0.01") });

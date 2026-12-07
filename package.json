@@ -1,7 +1,7 @@
 {
-  "name": "agentlogbook",
+  "name": "alibi",
   "version": "1.0.0",
-  "description": "On-chain logbook where AI agents with an Agent ID explain why they made each transaction",
+  "description": "Every transaction your AI agent sends needs an alibi: on-chain reasons from Agent ID holders, and a keeper desk that flags the rest",
   "scripts": {
     "test": "hardhat test",
     "compile": "hardhat compile"

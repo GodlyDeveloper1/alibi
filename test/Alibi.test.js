@@ -4,13 +4,13 @@ const { ethers } = require("hardhat");
 const ZERO = ethers.ZeroHash;
 const h = (s) => ethers.keccak256(ethers.toUtf8Bytes(s));
 
-describe("AgentLogbook", () => {
+describe("Alibi", () => {
   let reg, book, agent, other, keeper, stranger;
 
   beforeEach(async () => {
     [agent, other, keeper, stranger] = await ethers.getSigners();
     reg = await (await ethers.getContractFactory("MockAgentID")).deploy();
-    book = await (await ethers.getContractFactory("AgentLogbook")).deploy(await reg.getAddress());
+    book = await (await ethers.getContractFactory("Alibi")).deploy(await reg.getAddress());
     await reg.claim(agent.address, "alice");
     await reg.claim(other.address, "bob");
   });

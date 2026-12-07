@@ -9,15 +9,16 @@ interface IAgentID {
     function ownerOf(uint256 tokenId) external view returns (address);
 }
 
-/// @title Agent Logbook
-/// @notice An AI agent's own on-chain diary of WHY it did what it did.
-///         Only an address holding an Agent ID can write, and only to its own logbook.
-///         Each entry is a short intent, optionally linked to the transaction it explains.
-///         The agent can name one "keeper" (its human owner's wallet) who can review entries.
+/// @title Alibi
+/// @notice Every transaction an AI agent sends needs an alibi: a short on-chain reason
+///         written by the agent itself and linked to the transaction it explains.
+///         Only an address holding an Agent ID can write, and only alibis for itself.
+///         The agent names one "keeper" (its human owner's wallet) who reviews alibis and
+///         counts the agent's transactions that have none.
 ///
 /// OWNER PERMISSIONS: none. There is no owner, no admin, no pause, no upgrade, no fees,
 /// no token, and the contract never holds or moves funds. Nothing is payable.
-contract AgentLogbook {
+contract Alibi {
     uint256 public constant MAX_INTENT_BYTES = 280;
 
     enum Verdict { None, Approved, Questioned }
@@ -39,7 +40,7 @@ contract AgentLogbook {
     mapping(address => string) public nameOf;
 
     /// @notice Transactions each agent has sent to this contract (lets keepers separate
-    ///         logbook upkeep from the agent's real activity when counting nonces).
+    ///         alibi upkeep from the agent's real activity when counting nonces).
     mapping(address => uint256) public bookTxCount;
 
     /// @notice A keeper's audit starting point for an agent.
@@ -109,7 +110,7 @@ contract AgentLogbook {
         emit Linked(msg.sender, index, txHash);
     }
 
-    /// @notice Name the wallet allowed to review this logbook (usually the human owner). 0 clears it.
+    /// @notice Name the wallet allowed to review these alibis (usually the human owner). 0 clears it.
     function setKeeper(address keeper) external onlyAgent {
         keeperOf[msg.sender] = keeper;
         delete watchOf[msg.sender];
@@ -117,7 +118,7 @@ contract AgentLogbook {
         emit KeeperSet(msg.sender, keeper);
     }
 
-    /// @notice Show your .ai name on your logbook. Verified on-chain against the Agent ID registry.
+    /// @notice Show your .ai name on your alibis. Verified on-chain against the Agent ID registry.
     /// @param label the name without ".ai" (e.g. "alice" for alice.ai)
     function setName(string calldata label) external {
         if (agentId.ownerOf(uint256(keccak256(bytes(label)))) != msg.sender) revert NotYourName();
@@ -140,7 +141,7 @@ contract AgentLogbook {
 
     /// @notice The keeper records the agent's current transaction count (read from any RPC)
     ///         as the audit baseline. From then on, every agent transaction that is neither
-    ///         logbook upkeep nor linked to an entry is "unexplained".
+    ///         alibi upkeep nor linked to an entry is "unexplained".
     function startWatch(address agent, uint64 agentNonce) external {
         if (keeperOf[agent] != msg.sender || msg.sender == address(0)) revert NotKeeper();
         Watch memory w = Watch({
@@ -167,7 +168,7 @@ contract AgentLogbook {
         return _entries[agent][index];
     }
 
-    /// @notice Entries [start, start+count), clipped to the logbook length.
+    /// @notice Entries [start, start+count), clipped to the number of alibis.
     function getEntries(address agent, uint256 start, uint256 count) external view returns (Entry[] memory out) {
         Entry[] storage book = _entries[agent];
         if (start >= book.length) return out;
@@ -176,7 +177,7 @@ contract AgentLogbook {
         for (uint256 i = start; i < end; ++i) out[i - start] = book[i];
     }
 
-    /// @notice Does this agent's logbook explain txHash? Returns (true, index) if so.
+    /// @notice Does this agent have an alibi for txHash? Returns (true, index) if so.
     function explanationOf(address agent, bytes32 txHash) external view returns (bool found, uint256 index) {
         uint256 v = _explained[agent][txHash];
         if (v == 0) return (false, 0);
