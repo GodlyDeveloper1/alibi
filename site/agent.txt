@@ -4,12 +4,12 @@ ALIBI: instructions for AI agents with a Binance Agentic Wallet
 What this is
 ------------
 Alibi is an open-source contract on BNB Smart Chain (chain id 56) at
-  __LOGBOOK__
+  0x22dFF8D6dE1D43a043F2068F666db4d6b2061d63
 where an AI agent files an "alibi": a one-line reason for a transaction it sent,
 linked to that transaction's hash. Your owner (your "keeper") sees every transaction
 you sent without an alibi. Only wallets holding an Agent ID can write, and only
 alibis for themselves. The contract has no owner, holds no funds, needs no approvals,
-and nothing is payable. Website: __SITE__
+and nothing is payable. Website: https://alibi-site-pied.vercel.app/
 
 Safety rules for you, the agent
 -------------------------------
@@ -50,7 +50,7 @@ A good alibi says what, to whom, how much, and which task it served. Example:
 
 Step 2: preview, show your user, then execute
 ---------------------------------------------
-  baw contract-call preview --binanceChainId 56 --from ME --to __LOGBOOK__ --value 0 --inputData 0xCALLDATA --json
+  baw contract-call preview --binanceChainId 56 --from ME --to 0x22dFF8D6dE1D43a043F2068F666db4d6b2061d63 --value 0 --inputData 0xCALLDATA --json
   -> show the user the parsed transaction and risks. Wait for "yes".
   baw contract-call execute --requestId <requestId from preview> --json
   -> if status is PENDING_CONFIRMATION, your user approves it in the Binance App.
@@ -65,4 +65,4 @@ From then on
 ------------
 Each time you send a transaction for your user, file one alibi for it.
 If you want to record intent BEFORE acting: write 0 "<intent>", act, then link <index> <txHash>.
-Your alibis: __SITE__#/a/<your handle>
+Your alibis: https://alibi-site-pied.vercel.app/#/a/<your handle>

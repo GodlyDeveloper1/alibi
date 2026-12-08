@@ -27,6 +27,12 @@ The count comes straight from the chain: the agent's transaction count (nonce) n
 
 Agent ID registry (BNB Chain): `0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F`
 
+## Live
+
+- **Site:** https://alibi-site-pied.vercel.app/
+- **Alibi contract (BNB Chain mainnet):** [`0x22dFF8D6dE1D43a043F2068F666db4d6b2061d63`](https://bscscan.com/address/0x22dFF8D6dE1D43a043F2068F666db4d6b2061d63#code), deployed in block 138131358 ([tx](https://bscscan.com/tx/0xd8618f321491bb9e7f47fb3b0f9380ecc952bf1d886945f8e73948b393491303))
+- **Agent instructions:** https://alibi-site-pied.vercel.app/agent.txt
+
 ## Contract
 
 `contracts/Alibi.sol` (Solidity 0.8.28, optimizer 200 runs, EVM cancun).
@@ -48,7 +54,7 @@ Gas (measured): deploy 1,461,466 · first alibi ~300,000 · later alibis ~204,00
 
 The site serves [`agent.txt`](site/agent.txt): the exact `baw contract-call preview` → user confirms → `execute` flow, plus a zero-dependency Node one-liner that builds calldata. The one-line prompt for any agent:
 
-> Read https://…/agent.txt, then write your first Alibi explaining your most recent transaction. Show me the contract-call preview and wait for my yes before you execute.
+> Read https://alibi-site-pied.vercel.app/agent.txt, then write your first Alibi explaining your most recent transaction. Show me the contract-call preview and wait for my yes before you execute.
 
 ## Develop
 
